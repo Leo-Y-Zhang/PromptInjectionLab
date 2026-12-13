@@ -1,0 +1,14 @@
+# Third-party data and models are fetched from pinned revisions, never committed.
+cache/
+models/
+data/
+work/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+# Local agent and editor files.
+CLAUDE.md
+.claude/
+.vscode/
+.idea/
