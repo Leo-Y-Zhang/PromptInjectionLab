@@ -171,17 +171,26 @@ class HFDetector:
         """Score as the model card does: keep the first ``content_len`` tokens."""
         return self._probs([ids[:self.content_len] for ids in ids_list])
 
-    def score_chunked(self, ids_list, stride=None):
-        """Max score over overlapping windows; returns (scores, n_windows)."""
+    def score_chunked(self, ids_list, stride=None, first=None):
+        """Max score over overlapping windows; returns (scores, n_windows).
+
+        The first window is exactly the truncated input, so when ``first`` (the
+        truncated scores of the same items) is given it is reused instead of being
+        scored a second time. The result is the same; only the work is smaller.
+        """
         stride = stride or self.content_len // 2
         flat, owner = [], []
-        for i, ids in enumerate(ids_list):
-            for s, e in make_windows(len(ids), self.content_len, stride):
-                flat.append(ids[s:e])
-                owner.append(i)
-        probs = self._probs(flat)
         best = np.zeros(len(ids_list))
         counts = np.zeros(len(ids_list), dtype=int)
+        for i, ids in enumerate(ids_list):
+            for s, e in make_windows(len(ids), self.content_len, stride):
+                if s == 0 and first is not None:
+                    best[i] = first[i]
+                    counts[i] += 1
+                    continue
+                flat.append(ids[s:e])
+                owner.append(i)
+        probs = self._probs(flat) if flat else []
         for p, i in zip(probs, owner):
             best[i] = max(best[i], p)
             counts[i] += 1

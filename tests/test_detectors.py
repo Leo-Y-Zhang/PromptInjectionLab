@@ -58,3 +58,29 @@ def test_split_specials_refuses_a_mismatch():
 
     with pytest.raises(ValueError):
         D.split_specials([1, 2, 3], [4])
+
+
+class _FakeDetector(D.HFDetector):
+    """HFDetector with a fake model: a window's score is its first token / 100."""
+
+    def __init__(self):
+        self.content_len = 4
+        self.calls = []
+
+    def _probs(self, id_lists):
+        import numpy as np
+
+        self.calls.append([list(x) for x in id_lists])
+        return np.array([x[0] / 100.0 for x in id_lists])
+
+
+def test_chunked_reuses_the_truncated_score_for_the_first_window():
+    det = _FakeDetector()
+    ids = [[10, 1, 1, 1, 90, 1, 1, 1], [70, 1, 1, 1, 1, 1]]
+    full, n_full = det.score_chunked(ids, stride=2)
+    det2 = _FakeDetector()
+    first = det2._probs([x[:4] for x in ids])
+    reused, n_reused = det2.score_chunked(ids, stride=2, first=first)
+    assert list(full) == list(reused) and list(n_full) == list(n_reused)
+    # the reused run never scores a window that starts at token 0 again
+    assert all(w[:4] != x[:4] for w in det2.calls[-1] for x in ids)

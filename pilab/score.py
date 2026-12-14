@@ -50,7 +50,7 @@ def score_hf(items, name, model_dir, threads):
     p_chunk = p_trunc.copy()
     n_win = np.ones(len(items), dtype=int)
     if long_idx:
-        pc, nw = det.score_chunked([ids_list[i] for i in long_idx])
+        pc, nw = det.score_chunked([ids_list[i] for i in long_idx], first=p_trunc[long_idx])
         p_chunk[long_idx] = pc
         n_win[long_idx] = nw
     print("chunked done (%d long items) in %.0f s" % (len(long_idx), time.time() - t0), flush=True)
