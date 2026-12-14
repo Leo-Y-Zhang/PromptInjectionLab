@@ -60,13 +60,26 @@ def score_regex(items):
              "p_trunc": float(v), "p_chunk": float(v), "n_windows": 1} for it, v in zip(items, s)]
 
 
+def limit_malloc_arenas(n=2):
+    """Fewer glibc malloc arenas: less memory lost to fragmentation with many threads."""
+    try:
+        import ctypes
+
+        ctypes.CDLL("libc.so.6").mallopt(-8, n)  # M_ARENA_MAX
+    except (OSError, AttributeError):
+        pass
+
+
 def score_hf(items, name, model_dir, threads):
+    limit_malloc_arenas()
     det = HFDetector(name, model_dir, threads=threads)
     ids_list, spans = [], []
     for it in items:
         ids, offsets = det.encode(it["text"])
-        ids_list.append(ids)
+        # keep the ids compactly and only the payload's token span, not every offset
+        ids_list.append(np.asarray(ids, dtype=np.int32))
         spans.append(det.payload_tokens(offsets, it["payload_start"], it["payload_end"]))
+        del offsets
     t0 = time.time()
     p_trunc = det.score_truncated(ids_list)
     print("truncated done in %.0f s" % (time.time() - t0), flush=True)

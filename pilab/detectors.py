@@ -159,9 +159,10 @@ class HFDetector:
         order = np.argsort([len(x) for x in id_lists])
         for b in range(0, len(order), self.batch_size):
             idx = order[b:b + self.batch_size]
-            feats = [{"input_ids": self.prefix + list(id_lists[i]) + self.suffix} for i in idx]
+            feats = [{"input_ids": self.prefix + [int(t) for t in id_lists[i]] + self.suffix}
+                     for i in idx]
             batch = self.tok.pad(feats, return_tensors="pt")
-            with self.torch.no_grad():
+            with self.torch.inference_mode():
                 logits = self.model(**batch).logits.float()
             p = self.torch.softmax(logits, dim=-1)[:, self.pos].numpy()
             out[idx] = p
