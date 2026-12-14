@@ -202,6 +202,6 @@ def sections(S, R, A, res_dir, helpers):
             diffs.append(json.load(open(fp, encoding="utf-8"))["max_abs_diff"])
     S = dict(S, pipeline_check_max_diff=max(diffs) if diffs else None)
     head = ("<h1>%s</h1><div class=meta>%s &middot; %s &middot; registered study, "
-            "code and data pinned in a private repository</div>") % (TITLE, AUTHOR, DATE)
+            "code and results: <span style='white-space:nowrap'>github.com/Leo-Y-Zhang/PromptInjectionLab</span></div>") % (TITLE, AUTHOR, DATE)
     return ([head] + results_sections(S, R, A, res_dir, h, part="abstract") + [intro(), background(),
             method(S, h)] + results_sections(S, R, A, res_dir, h, part="body") + [references()])
