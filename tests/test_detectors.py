@@ -84,3 +84,12 @@ def test_chunked_reuses_the_truncated_score_for_the_first_window():
     assert list(full) == list(reused) and list(n_full) == list(n_reused)
     # the reused run never scores a window that starts at token 0 again
     assert all(w[:4] != x[:4] for w in det2.calls[-1] for x in ids)
+
+
+def test_cpu_quota_parsing():
+    from pilab import score
+
+    assert score.quota_cpus("200000 100000") == 2
+    assert score.quota_cpus("150000 100000") == 1
+    assert score.quota_cpus("max 100000") is None
+    assert score.quota_cpus("garbage") is None
