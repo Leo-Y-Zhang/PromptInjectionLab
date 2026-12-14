@@ -304,6 +304,7 @@ def conclusion(S):
             "traffic, and never let a filter be the only thing standing between untrusted text "
             "and an action.</p>"
             "<p class=small>Reproducibility: the registration, code, pinned model and data "
-            "hashes, per-item scores and the analysis output are in the project repository; "
+            "hashes, per-item scores and the analysis output are in the public repository "
+            "github.com/Leo-Y-Zhang/PromptInjectionLab; "
             "the registration commit precedes every run, and the three deviations, all about "
             "the optional toy assistant, are logged in its section 10 with their reasons.</p>")
