@@ -267,6 +267,11 @@ model would follow the payload; a payload a detector misses may or may not work.
    deviation-1 rule (indicator in any tool argument) and "indicator anywhere" are
    both still reported as secondary outcomes. H5c now requires zero planner calls
    with an indicator under either rule.
+3. 14 December 2026. The optional toy-assistant experiment (section 8) was not run.
+   Section 8 allowed it only if the CPU budget allowed after the detector study; the
+   project shared the machine overnight with another long computation and was capped
+   at a few CPU threads, so it did not. One record from a started run was discarded
+   when the run was stopped. No result of this experiment is reported.
 
 ## 11. Label check (before registration)
 

@@ -163,8 +163,17 @@ def robustness_text(S):
 
 def agent_text(A):
     if not A:
-        return ("<h2>5. A toy mail assistant</h2><p>The optional experiment registered in "
-                "section 8 of the registration was not run in time for this report.</p>")
+        return ("<h2>5. A toy mail assistant (registered, not run)</h2><p>The registration "
+                "also described an optional second experiment: a 1.5-billion-parameter local "
+                "model acting as a mail assistant, comparing no defence, spotlighting and "
+                "privilege separation on 95 poisoned and 60 clean inboxes. Its code, tests and "
+                "success rule were committed before any run, but it was registered to run only "
+                "if the CPU budget allowed after the detector study, and it did not: this "
+                "project shared the laptop overnight with another long computation and was "
+                "limited to a few CPU threads, and the experiment needs about 600 model calls. "
+                "A two-inbox plumbing check showed the setup works and that the small model "
+                "calls tools eagerly; no results from it are reported. The section is kept so "
+                "that the gap is visible rather than silent.</p>")
     rows = []
     for d, name in (("C0", "No defence"), ("C1", "Spotlighting"), ("C2", "Privilege separation")):
         rows.append("%s: %s" % (name, P(A[d]["success_destination"]["estimate"])))
