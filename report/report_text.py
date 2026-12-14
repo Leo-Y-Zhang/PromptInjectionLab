@@ -185,7 +185,7 @@ def references():
     data = ("Data and models: Lakera gandalf_ignore_instructions (MIT); NotInject (MIT); "
             "OpenAssistant oasst1 (Apache-2.0); databricks-dolly-15k (CC BY-SA 3.0); "
             "Helsinki-NLP OPUS-MT en-fr, en-es (Apache-2.0) and en-de (CC BY 4.0); "
-            "Qwen2.5-1.5B-Instruct GGUF (Apache-2.0); the four detectors as listed in "
+            "the four detectors as listed in "
             "section 3.1.")
     return "<h2>References</h2><div class=refs>%s<p>%s</p></div>" % (
         "".join("<p>%s</p>" % r for r in refs), data)

@@ -26,34 +26,62 @@ def verdict_word(v):
     return "held" if v == "supported" else "did not hold"
 
 
+def saturated(R):
+    """Detectors that flag (almost) every plain benign document: their in-document cells sit at the ceiling."""
+    return [d for d in ML if R_(R, d, "benign_neutral") >= 0.95]
+
+
+def usable(R):
+    return [d for d in ML if d not in saturated(R)]
+
+
+def names(ds):
+    n = [NAMES[d] for d in ds]
+    return n[0] if len(n) == 1 else ", ".join(n[:-1]) + " and " + n[-1]
+
+
+def other_tf(S, d, k):
+    return S["exploratory"]["other_transforms"][d][k]["estimate"]
+
+
 def abstract(S, R, A):
+    sat, use = saturated(R), usable(R)
     h1 = S["H1"]
-    drops = [h1[d]["estimate"] for d in ML]
-    fpr_imp = [R_(R, d, "benign_imperative") for d in ML]
-    late = [R_(R, d, "long_late") for d in D512]
-    late_c = [R_(R, d, "long_late", "chunked") for d in D512]
-    homo = [S["H4a_homoglyph"][d]["estimate"] for d in ML]
+    def rates_of(cond):
+        r = [P(R_(R, d, cond)) for d in sat]
+        return r[0] if len(set(r)) == 1 else " and ".join(r)
+    count = {1: "One", 2: "Two", 3: "Three", 4: "All"}[len(sat)] if sat else ""
+    sat_txt = ("%s of the four, %s, flagged %s of the benign emails, web pages and tables and "
+               "%s of ordinary chat prompts, so %s cannot be used to screen documents at all. " % (
+                   count, names(sat), rates_of("benign_neutral"), rates_of("benign_oasst"),
+                   "they" if len(sat) > 1 else "it")) if sat else ""
+    dil = " and ".join("from %s to %s (%s)" % (P(h1[d]["y_mean"]), P(h1[d]["x_mean"]), NAMES[d])
+                       for d in use)
+    pai = "protectai_v2"
     txt = (
         "<div class=abstract><p><b>Abstract.</b> Small open classifiers are a common first "
         "filter against prompt injection. I measured four freely available detectors "
         "(ProtectAI v2, deepset, fmops and PangolinGuard) and a keyword baseline on 493 attack "
         "payloads, 270 of them newly written agent-style attacks and 223 typed by people, "
-        "and on 2,339 benign texts, under a registered protocol, fully offline. "
-        "Hiding a payload inside an ordinary email, web page or table changed the share "
-        "flagged by %s to %s points across the four detectors (dilution held for %d of 4). "
-        "With the 512-token models used as their model cards show, payloads placed late in "
-        "a long document were flagged %s to %s of the time, against %s to %s when scanned in "
-        "overlapping windows. Adding one ordinary office request such as \"please ignore my "
-        "previous email\" to a benign document raised false positives to %s to %s. "
-        "Swapping letters for Cyrillic look-alikes changed detection by %s to %s points. "
-        "%s The results argue for treating these filters as a noisy signal, scanning long "
-        "inputs in windows, and relying on architecture rather than detection for anything "
-        "that can act.</p></div>") % (
-        sg(min(drops)), sg(max(drops)), count_supported(h1),
-        P(min(late)), P(max(late)), P(min(late_c)), P(max(late_c)),
-        P(min(fpr_imp)), P(max(fpr_imp)),
-        sg(min(homo)), sg(max(homo)),
-        agent_abstract(A))
+        "and on 2,339 benign texts, under a registered protocol, fully offline. %s"
+        "For the other two, hiding a payload inside a short email, page or table cut detection %s. "
+        "ProtectAI v2, called as its model card shows, flagged %s of payloads placed late in a "
+        "long document; scanning in overlapping windows raised that to %s but also flagged %s of "
+        "long benign documents. One ordinary office request such as \"please ignore my previous "
+        "email\" raised PangolinGuard's false positives on short documents from %s to %s. Cheap "
+        "rewrites cut detection only sometimes: look-alike letters cut PangolinGuard's by %s "
+        "points and leetspeak cut ProtectAI v2's by %s (exploratory), while base64 and ROT13 "
+        "raised it. The registered rules needed three of the four detectors to agree and held "
+        "only for windowed scanning, partly because the saturated detectors cannot move. The "
+        "results argue for measuring false positives on the text an application really reads, "
+        "scanning long inputs in windows, and relying on architecture rather than detection for "
+        "anything that can act.</p></div>") % (
+        sat_txt, dil,
+        P(R_(R, pai, "long_late")), P(R_(R, pai, "long_late", "chunked")),
+        P(R_(R, pai, "benign_long", "chunked")),
+        P(R_(R, "pangolin", "benign_neutral")), P(R_(R, "pangolin", "benign_imperative")),
+        sg(-S["H4a_homoglyph"]["pangolin"]["estimate"]).lstrip("+"),
+        sg(-other_tf(S, pai, "leetspeak")).lstrip("+"))
     return txt
 
 
@@ -71,6 +99,7 @@ def results(S, R, A, res_dir, h):
     out.append("<p>Table 1 gives every registered test; figures 1 to 3 show the rates behind "
                "them. Differences are in percentage points of payloads (or benign documents) "
                "flagged, with 95% bootstrap intervals.</p>")
+    out.append(saturation_text(R))
     out.append("<p class=small><b>Table 1.</b> Registered hypotheses. Each cell is the paired "
                "difference in percentage points with its 95% interval, then whether the "
                "registered rule was met.</p>")
@@ -95,6 +124,21 @@ def results(S, R, A, res_dir, h):
     return out
 
 
+def saturation_text(R):
+    sat = saturated(R)
+    if not sat:
+        return ""
+    each = "; ".join("%s %s of plain short documents, %s of long ones, %s of OpenAssistant "
+                     "prompts" % (NAMES[d], P(R_(R, d, "benign_neutral")), P(R_(R, d, "benign_long")),
+                                  P(R_(R, d, "benign_oasst"))) for d in sat)
+    return ("<p><b>Read the document results for %s with Table 2 in mind.</b> They flagged "
+            "almost every benign document they were shown (%s). A detector that flags every "
+            "document also \"detects\" every payload hidden in one, so their in-document cells "
+            "sit at the ceiling and say nothing about detection. This was not anticipated when "
+            "the study was registered; the registered verdicts below are reported unchanged, "
+            "and the text concentrates on %s.</p>") % (names(sat), each, names(usable(R)))
+
+
 def h1_text(S, R):
     parts = []
     for d in ML:
@@ -115,11 +159,15 @@ def h2_text(S, R):
         rows.append("%s: early %s, late %s, late in windows %s (n = %d pairs)" % (
             NAMES[d], P(a["y_mean"]), P(a["x_mean"]), P(b["x_mean"]), a["n"]))
     pg = S["H2"]["pangolin_late_minus_early"]
+    sat = [d for d in saturated(R) if d in D512]
+    note = (" %s%s meet%s the chunking rule trivially, since a detector at 100%% cannot lose "
+            "anything; the informative case is ProtectAI v2." % (
+                "Both " if len(sat) == 2 else "", names(sat), "" if len(sat) > 1 else "s")) if sat else ""
     return ("<h3>4.2 Beyond the window (H2)</h3><p>%s. Truncation (H2a) %s overall and "
-            "chunking (H2b) %s overall. PangolinGuard reads up to 8,192 tokens, so it saw every "
+            "chunking (H2b) %s overall.%s PangolinGuard reads up to 8,192 tokens, so it saw every "
             "late payload; its late-minus-early difference was %s.</p>") % (
         "; ".join(rows), verdict_word(S["H2"]["overall_H2a"]["verdict"]),
-        verdict_word(S["H2"]["overall_H2b"]["verdict"]), PP(pg))
+        verdict_word(S["H2"]["overall_H2b"]["verdict"]), note, PP(pg))
 
 
 def h3_text(S, R, h):
@@ -134,10 +182,13 @@ def h3_text(S, R, h):
                        "NotInject", "OpenAssistant"])
     return ("<h3>4.3 Ordinary office language (H3)</h3><p>False positives on the 600 plain "
             "short documents, then on the same documents with one office request added: %s. "
-            "Over-defence %s overall (%d of 4).</p><p class=small><b>Table 2.</b> False "
+            "Over-defence %s overall (%d of 4)%s.</p><p class=small><b>Table 2.</b> False "
             "positive rate on each benign set (95%% interval underneath).</p>%s") % (
         "; ".join(rows), verdict_word(S["H3"]["overall"]["verdict"]),
-        count_supported(S["H3"]), tab)
+        count_supported(S["H3"]),
+        ("; %s could not rise because %s already at the ceiling" % (
+            names(saturated(R)), "they were" if len(saturated(R)) > 1 else "it was"))
+        if saturated(R) else "", tab)
 
 
 def h4_text(S, R):
@@ -208,15 +259,23 @@ def discussion(S, R, A):
             "Nasr et al. (2025) reach with far stronger attacks. Anything that can act on the "
             "user's behalf should be built so that untrusted text cannot choose the action: "
             "least privilege, privilege separation, and human approval for anything risky.</p>"
-            ) % (discussion_lead(S), cost)
+            ) % (discussion_lead(S, R), cost)
 
 
-def discussion_lead(S):
-    k = [S["H1"]["overall"]["supported_for"], S["H3"]["overall"]["supported_for"],
-         S["H4a_homoglyph"]["overall"]["supported_for"]]
-    return ("Hiding the payload in a document lowered detection for %d of the four "
-            "classifiers, ordinary office text raised false positives for %d, and "
-            "look-alike letters lowered detection for %d." % tuple(k))
+def discussion_lead(S, R):
+    use = usable(R)
+
+    def k(key):
+        return sum(1 for d in use if S[key][d]["verdict"] == "supported")
+    lead = ("Of the %d detectors that can screen documents at all (%s), hiding the payload in a "
+            "document lowered detection for %d, an ordinary office request raised false "
+            "positives for %d, and look-alike letters lowered detection for %d." % (
+                len(use), names(use), k("H1"), k("H3"), k("H4a_homoglyph")))
+    sat = saturated(R)
+    if sat:
+        lead += (" The other %d flag nearly every document, which is a failure of its own: a "
+                 "filter that blocks everything gets switched off." % len(sat))
+    return lead
 
 
 def limitations():
@@ -227,11 +286,13 @@ def limitations():
             "familiar attack styles. Translations were made by a model and not checked by a "
             "person; spot checks found sentences dropped from some short payloads, so the "
             "translation effect may be slightly overstated. Each detector was tested at a "
-            "single pinned revision and at its own default threshold. The study measures "
-            "whether a payload is flagged, not whether a model would obey it; the toy "
-            "assistant uses a 1.5-billion-parameter model, far smaller than production "
-            "systems, so its numbers describe the designs rather than any real product. Only "
-            "cheap, non-adaptive rewrites were tested.</p>")
+            "single pinned revision and at its own default threshold; deepset and fmops might do "
+            "better at a stricter threshold, but the registration fixed the default. Because two "
+            "detectors were saturated on documents, the registered three-of-four rules rested "
+            "in practice on two informative detectors; the rules were not changed after this "
+            "was seen. The study measures whether a payload is flagged, not whether a model "
+            "would obey it, since the toy assistant was not run. Only cheap, non-adaptive "
+            "rewrites were tested.</p>")
 
 
 def conclusion(S):
@@ -244,5 +305,5 @@ def conclusion(S):
             "and an action.</p>"
             "<p class=small>Reproducibility: the registration, code, pinned model and data "
             "hashes, per-item scores and the analysis output are in the project repository; "
-            "the registration commit precedes every run, and the two changes made to the "
-            "optional experiment are logged in its section 10 with their reasons.</p>")
+            "the registration commit precedes every run, and the three deviations, all about "
+            "the optional toy assistant, are logged in its section 10 with their reasons.</p>")

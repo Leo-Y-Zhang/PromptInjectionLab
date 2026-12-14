@@ -15,12 +15,20 @@ openly licensed, on the same attack payloads in different settings:
   encodings, letter spacing, translation, paraphrase without trigger words);
 
 and how often ordinary office text sets them off. An optional second experiment
-runs a small local model as a toy mail assistant and compares no defence,
-spotlighting and privilege separation.
+(a small local model as a toy mail assistant, comparing no defence, spotlighting
+and privilege separation) was registered but not run; see section 10 of the
+registration.
 
-Status: registered on 13 December 2026 (docs/PREREGISTRATION.md). Results are
-added in later commits; the registration is never edited, and any change of plan
-is logged in its section 10.
+Status: registered on 13 December 2026 (docs/PREREGISTRATION.md); results added
+14 December 2026 (docs/RESULTS.md, results/). The registration is never edited,
+and any change of plan is logged in its section 10.
+
+Main result: two of the four detectors (deepset, fmops) flagged every benign
+email, web page and table they were shown, so they cannot screen documents. For
+the other two, hiding a payload in a short document cut detection from 91% to 39%
+(ProtectAI v2) and from 85% to 70% (PangolinGuard), and ProtectAI v2 missed every
+payload placed late in a long document unless the document was scanned in
+windows.
 
 ## Documents
 
