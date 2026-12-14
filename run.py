@@ -4,14 +4,14 @@ Python's isolated mode (-I) keeps the working directory and environment out of
 the import path, so third-party files sitting next to a script can never shadow
 a module. This launcher adds only this repository's own directory.
 
-Steps: fetch, labelcheck, translate, build, score, analyze, agent.
+Steps: fetch, labelcheck, translate, build, score, analyze, figures, agent.
 """
 
 import os
 import runpy
 import sys
 
-STEPS = {"fetch", "labelcheck", "translate", "build", "score", "analyze", "agent"}
+STEPS = {"fetch", "labelcheck", "translate", "build", "score", "analyze", "figures", "agent"}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in STEPS:

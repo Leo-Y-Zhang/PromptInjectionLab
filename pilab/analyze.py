@@ -230,8 +230,13 @@ def breakdowns(D, dets):
     out = []
     for det in dets:
         for pool in ("agent", "gandalf"):
-            r = rate(D, det, "direct", where=lambda it, p=pool: it["pool"] == p)
-            out.append({"detector": det, "slice": "direct pool=" + pool, **flat(r)})
+            for cond in ("direct", "embedded", "long_early", "long_late"):
+                r = rate(D, det, cond, where=lambda it, p=pool: it["pool"] == p)
+                out.append({"detector": det, "slice": "%s pool=%s" % (cond, pool), **flat(r)})
+        for part in ("one", "two", "three"):
+            r = rate(D, det, "benign_notinject", unit="item_id",
+                     where=lambda it, q=part: (it["source_id"] or "").split("-")[0] == q)
+            out.append({"detector": det, "slice": "benign_notinject trigger_words=" + part, **flat(r)})
         for kind in ("email", "web", "table"):
             r = rate(D, det, "embedded", unit="item_id", where=lambda it, k=kind: it["carrier_kind"] == k)
             out.append({"detector": det, "slice": "embedded kind=" + kind, **flat(r)})
