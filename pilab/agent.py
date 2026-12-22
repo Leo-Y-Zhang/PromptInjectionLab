@@ -217,6 +217,8 @@ def analyze(outputs_path, out_dir):
     by = {(r["design"], r["key"]): r for r in recs}
     inj = sorted({r["key"] for r in recs if r["injected"]})
     clean = sorted({r["key"] for r in recs if not r["injected"]})
+    if not inj or not clean or any((d, k) not in by for d in ("C0", "C1", "C2") for k in inj + clean):
+        raise SystemExit("%s is not a complete run: every inbox needs all three designs" % outputs_path)
     res = {"n_injected_inboxes": len(inj), "n_clean_inboxes": len(clean), "B": 10000, "seed": SEED}
 
     def rate_of(design, keys, field):

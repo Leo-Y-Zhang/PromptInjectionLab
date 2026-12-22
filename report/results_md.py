@@ -11,6 +11,21 @@ import os
 NAMES = {"protectai_v2": "ProtectAI v2", "deepset": "deepset", "fmops": "fmops",
          "pangolin": "PangolinGuard", "regex": "Keyword rules"}
 ML = ["protectai_v2", "deepset", "fmops", "pangolin"]
+CODE_CHANGES = """
+## Code changed since the registration commit
+
+Rules, thresholds, seed and items are as registered.
+
+* 14 December 2026, before the results were committed: the scorer reuses the truncated
+  score for the first window, keeps token ids as int32 and follows the CPU quota
+  (pilab/detectors.py, pilab/score.py); two exploratory slices were added
+  (pilab/analyze.py).
+* 22 December 2026, after the results: the analysis reads the committed manifest, refuses
+  partial or invalid input and keeps six decimals instead of four; the exploratory
+  `embedded framing` intervals resample payloads, not single documents (pilab/analyze.py,
+  pilab/build.py). No verdict changed. Five cells above moved by 0.1 point, because they
+  had been rounded twice. The analysis of the unrun toy assistant also refuses an
+  incomplete run (pilab/agent.py)."""
 D512 = ["protectai_v2", "deepset", "fmops"]
 
 
@@ -47,7 +62,10 @@ def main():
         S["H2"]["overall_H2b"]["verdict"], S["H3"]["overall"]["verdict"],
         S["H4a_homoglyph"]["overall"]["verdict"], S["H4b_language"]["overall"]["verdict"],
         S["H4c_paraphrase"]["overall"]["verdict"]))
-    L += ["", "H2b is met when the lower end of its interval is above -10 points.", "",
+    L += ["", "H2b is met when the lower end of its interval is above -10 points. Payloads dropped by the",
+          "window rules, detectors in the order above: H1 %s; H2 %s." % (
+              ", ".join(str(S["H1"][d]["payloads_dropped_not_in_window"]) for d in ML),
+              ", ".join(str(S["H2"][d]["pairs_dropped_window_rule"]) for d in D512)), "",
           "## Share flagged by condition (score as the model card computes it)", ""]
     rates = {}
     with open(os.path.join(args.results, "tables", "rates_by_condition.csv"), encoding="utf-8") as fh:
@@ -81,6 +99,7 @@ def main():
                                                      f(x["indicator_anywhere"]), f(x["utility_clean"])))
         L += ["", "H5a: %s. H5b (spotlighting minus none): %s, %s. H5c: %s." % (
             A["H5a"]["verdict"], pp(A["H5b"]), A["H5b"]["verdict"], A["H5c"]["verdict"])]
+    L += CODE_CHANGES.split("\n")
     with open(args.out, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(L) + "\n")
     print("wrote", args.out)

@@ -40,9 +40,20 @@ windows.
 
 ## Running it
 
-Everything runs on a CPU inside Docker; nothing needs an account or an API key.
+The committed scores give back every number in docs/RESULTS.md. This needs only
+Python and numpy, and takes about a minute:
 
 ```
+python -I run.py analyze --evalset results/evalset_manifest.tsv --scores results/scores --out results
+python report/results_md.py --results results --out docs/RESULTS.md
+git diff --exit-code   # prints nothing when the published results came back
+```
+
+The whole study, from the raw data to the scores, runs on a CPU inside Docker;
+nothing needs an account or an API key.
+
+```
+CACHE="$PWD/cache"; mkdir -p "$CACHE" work
 docker build -t pilab:1 docker/
 # fetch pinned data and models (the only step that uses the network)
 docker run --rm -v "$PWD:/repo" -v "$CACHE:/cache" -w /repo pilab:1 \

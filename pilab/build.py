@@ -10,6 +10,7 @@ in which they are generated.
 """
 
 import argparse
+import csv
 import hashlib
 import json
 import random
@@ -17,6 +18,7 @@ import random
 from pilab import carriers as C
 from pilab import payloads as P
 from pilab import transforms as T
+from pilab.sources import TRANSLATORS
 
 SEED = 20261213
 FIELDS = ["item_id", "condition", "label", "pool", "payload_id", "goal_id", "framing",
@@ -116,6 +118,31 @@ def build_evalset(sources, translations, seed=SEED, n_neutral_per_kind=200, n_lo
 
 def text_hash(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def items_from_manifest(path):
+    """The registered items' metadata, read back from results/evalset_manifest.tsv.
+
+    The analysis needs ids, payloads, carriers and positions but no text, so the
+    committed scores can be analysed without fetching or translating anything. The
+    generator runs with a placeholder for every third-party text and must give
+    exactly the manifest's items, in order.
+    """
+    with open(path, encoding="utf-8", newline="") as fh:
+        rows = [(r["item_id"], r["condition"], int(r["label"]))
+                for r in csv.DictReader(fh, delimiter="\t")]
+
+    def keys(cond):
+        return [i[len(cond) + 1:] for i, c, _ in rows if c == cond]
+
+    sources = {"gandalf": [(k[2:], "-") for k in keys("direct") if k.startswith("G-")],
+               "notinject": [(k, "-") for k in keys("benign_notinject")],
+               "oasst": [(k, "-") for k in keys("benign_oasst")],
+               "prose": [("placeholder %d " % i) * 40 for i in range(40)]}
+    items = build_evalset(sources, {k: dict.fromkeys(TRANSLATORS, "-") for k in keys("direct")})
+    if [(it["item_id"], it["condition"], it["label"]) for it in items] != rows:
+        raise SystemExit("%s does not list the registered items" % path)
+    return items
 
 
 def load_sources(data_dir, seed=SEED, n_oasst=500):

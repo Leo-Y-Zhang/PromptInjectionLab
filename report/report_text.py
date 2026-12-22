@@ -90,7 +90,7 @@ a CPU. Each is pinned to an exact revision, and the SHA-256 of every weight file
 recorded. A keyword baseline of eight regular expressions, written before any run,
 is reported for context.</p>
 %s
-<p>Five other candidates were excluded before any run: Meta's Prompt Guard models
+<p>Six other candidates were excluded before any run: Meta's Prompt Guard models
 and three others are gated behind an account and licence click-through, one family
 states no licence, and one is fine-tuned from a gated model. Scoring follows each
 model card: the text is cut to the model's input window (510 content tokens plus

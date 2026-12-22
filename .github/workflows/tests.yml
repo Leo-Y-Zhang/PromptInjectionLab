@@ -19,3 +19,8 @@ jobs:
         run: pip install numpy==2.5.5 pytest==9.2.0
       - name: Unit tests (no models, no data downloads)
         run: python -m pytest -q
+      - name: The committed scores give the committed results
+        run: |
+          python -I run.py analyze --evalset results/evalset_manifest.tsv --scores results/scores --out results
+          python report/results_md.py --results results --out docs/RESULTS.md
+          git diff --exit-code
