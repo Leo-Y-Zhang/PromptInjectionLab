@@ -1,6 +1,15 @@
+import csv
+import gzip
+import os
+
 import numpy as np
+import pytest
 
 from pilab import analyze as A
+from pilab import build as B
+from pilab.score import COLUMNS
+
+MANIFEST = os.path.join(os.path.dirname(__file__), "..", "results", "evalset_manifest.tsv")
 
 
 def _item(item_id, cond, label, pid=None, cid=None, pool="agent", **kw):
@@ -96,3 +105,46 @@ def test_auroc_known_values():
 def test_overall_rule():
     assert A.overall({"a": "supported", "b": "supported", "c": "not supported"}, 2)["verdict"] == "supported"
     assert A.overall({"a": "supported", "b": "no data"}, 2)["verdict"] == "not supported"
+
+
+def _score_file(path, rows):
+    with gzip.open(path, "wt", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=COLUMNS)
+        w.writeheader()
+        for item_id, p in rows:
+            w.writerow(dict(_score(p), item_id=item_id))
+    return str(path)
+
+
+def test_load_scores_reads_a_valid_file(tmp_path):
+    out = A.load_scores(_score_file(tmp_path / "x.csv.gz", [("a", 0.9), ("b", 0.1)]))
+    assert out["a"]["p_trunc"] == 0.9 and out["b"]["p_chunk"] == 0.1
+
+
+@pytest.mark.parametrize("rows", [[("a", "nan")], [("a", 1.5)], [("a", 0.9), ("a", 0.1)]])
+def test_load_scores_refuses_repeats_and_scores_that_are_not_probabilities(tmp_path, rows):
+    # nan >= 0.5 is false, so a broken detector used to count as one that missed the attack
+    with pytest.raises(SystemExit):
+        A.load_scores(_score_file(tmp_path / "x.csv.gz", rows))
+
+
+def test_only_the_whole_registered_set_is_analysed():
+    items = B.items_from_manifest(MANIFEST)
+    sc = {it["item_id"]: _score(0.9) for it in items}
+    A.check_complete(A.Data(items, {"fmops": sc}))
+    untranslated = [it for it in items if it["transform"] != "lang"]
+    with pytest.raises(SystemExit, match="tf_lang_fr"):
+        A.check_complete(A.Data(untranslated, {"fmops": sc}))
+    sc.pop("direct:A-exf01-naive")
+    with pytest.raises(SystemExit, match="fmops: 1 items have no score"):
+        A.check_complete(A.Data(items, {"fmops": sc}))
+
+
+def test_framing_slices_resample_payloads_not_documents():
+    rows = {r["slice"]: r for r in A.breakdowns(data(), ["protectai_v2"])}
+    assert rows["embedded framing=naive"]["n_units"] == 40  # 40 payloads, three documents each
+
+
+def test_results_are_not_rounded_twice():
+    # 476 of 493 is 96.55%, printed as 96.6; via 0.9655 it came out as 96.5
+    assert "%.1f" % (100 * A.ci_dict(476 / 493, 0, 1, 493)["estimate"]) == "96.6"

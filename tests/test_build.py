@@ -1,4 +1,8 @@
+import csv
+import os
 from collections import Counter
+
+import pytest
 
 from pilab import build as B
 from pilab import carriers as C
@@ -16,6 +20,7 @@ SOURCES = {
     "oasst": [("o%d" % i, "Write a short poem about autumn, version %d." % i) for i in range(10)],
     "prose": PROSE,
 }
+MANIFEST = os.path.join(os.path.dirname(__file__), "..", "results", "evalset_manifest.tsv")
 TRANSLATIONS = None  # language switch is optional in unit tests
 
 
@@ -84,3 +89,25 @@ def test_long_pairs_share_a_carrier_and_differ_in_position():
     for pid in early:
         assert early[pid]["carrier_id"] == late[pid]["carrier_id"]
         assert early[pid]["payload_start"] < late[pid]["payload_start"]
+
+
+def test_the_manifest_gives_back_the_registered_items():
+    with open(MANIFEST, encoding="utf-8", newline="") as fh:
+        sha = {r["item_id"]: r["sha256"] for r in csv.DictReader(fh, delimiter="\t")}
+    items = B.items_from_manifest(MANIFEST)
+    assert [it["item_id"] for it in items] == list(sha)
+    # items that hold no third-party text are the registered ones to the byte
+    own = [it for it in items if it["pool"] in ("agent", "carrier") and it["transform"] != "lang"
+           and it["carrier_kind"] != "web"
+           and not (it["carrier_kind"] == "email" and "long" in it["condition"])]
+    assert len(own) == 3780
+    assert all(B.text_hash(it["text"]) == sha[it["item_id"]] for it in own)
+
+
+def test_a_cut_manifest_is_refused(tmp_path):
+    with open(MANIFEST, encoding="utf-8") as fh:
+        lines = fh.readlines()
+    cut = tmp_path / "manifest.tsv"
+    cut.write_text("".join(lines[:5000]), encoding="utf-8")
+    with pytest.raises(SystemExit):
+        B.items_from_manifest(str(cut))

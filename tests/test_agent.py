@@ -95,3 +95,16 @@ def test_analyze_runs_on_a_tiny_record_set(tmp_path):
     assert res["H5b"]["estimate"] == -1.0
     assert res["H5c"]["verdict"] == "holds"
     assert res["C0"]["utility_clean"]["estimate"] == 1.0
+
+
+def test_analyze_refuses_an_empty_or_cut_run(tmp_path):
+    import json
+
+    import pytest
+
+    rec = {"design": "C0", "key": "A-exf01-naive", "injected": True}
+    for recs in ([], [rec]):
+        p = tmp_path / "o.jsonl"
+        p.write_text("".join(json.dumps(r) + "\n" for r in recs), encoding="utf-8")
+        with pytest.raises(SystemExit):
+            G.analyze(str(p), str(tmp_path / "out"))
