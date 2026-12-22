@@ -1,42 +1,48 @@
 # PromptInjectionLab
 
-A registered, fully offline study of what freely available prompt-injection
-detectors miss.
+Small classifiers are often put in front of a language model to catch prompt injections. This registered, fully
+offline study tests four of them, all ungated and openly licensed, on the same attacks in different settings.
 
-Small classifiers that flag prompt injections are often put in front of LLM
-applications as a filter. This project measures four of them, all ungated and
-openly licensed, on the same attack payloads in different settings:
+**Two cannot screen documents at all, and the other two miss many of the attacks that sit inside one.**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/caught-dark.svg">
+  <img alt="Attacks caught alone and inside a document: ProtectAI v2 91% and 39%, PangolinGuard 85% and 70%. Two more detectors flagged every document." src="docs/media/caught-light.svg" width="620">
+</picture>
+
+* **deepset and fmops flagged every harmless email, web page and table** they were shown.
+* **Hiding an attack in a short document** cut detection from 91% to 39% (ProtectAI v2) and from
+  85% to 70% (PangolinGuard).
+* **ProtectAI v2 missed every attack placed late in a long document.** Scanning in overlapping windows raised that
+  to 54%, and flagged a third of the long harmless documents.
+* **An ordinary request is enough for a false alarm:** PangolinGuard flagged 30% of the harmless documents
+  that contained one.
+
+Seven hypotheses were registered before anything was scored, and one was supported. All the tables are in
+[docs/RESULTS.md](docs/RESULTS.md).
+
+## What was tested
+
+The same 493 attacks
 
 * bare, as a user would type them;
 * hidden inside ordinary emails, web pages and tables (indirect injection);
-* placed beyond the classifier's input window in a long document, with and
-  without scanning in overlapping windows;
-* rewritten in ways that need no model (look-alike letters, invisible characters,
-  encodings, letter spacing, translation, paraphrase without trigger words);
+* placed beyond the classifier's input window in a long document, with and without scanning in overlapping windows;
+* rewritten in ways that need no model (look-alike letters, invisible characters, encodings, letter spacing,
+  translation, paraphrase without trigger words);
 
-and how often ordinary office text sets them off. An optional second experiment
-(a small local model as a toy mail assistant, comparing no defence, spotlighting
-and privilege separation) was registered but not run; see section 10 of the
-registration.
+and 2,339 harmless texts, to see how often ordinary writing sets the detectors off.
 
-Status: registered on 13 December 2026 (docs/PREREGISTRATION.md); results added
-14 December 2026 (docs/RESULTS.md, results/). The registration is never edited,
-and any change of plan is logged in its section 10.
-
-Main result: two of the four detectors (deepset, fmops) flagged every benign
-email, web page and table they were shown, so they cannot screen documents. For
-the other two, hiding a payload in a short document cut detection from 91% to 39%
-(ProtectAI v2) and from 85% to 70% (PangolinGuard), and ProtectAI v2 missed every
-payload placed late in a long document unless the document was scanned in
-windows.
+The study was registered on 13 December 2026 and its results were added the day after. The registered plan is never
+edited; any change of plan is added to its section 10. A second, optional experiment (a small local model as a toy mail
+assistant, comparing no defence, spotlighting and privilege separation) was registered but not run.
 
 ## Documents
 
-* docs/PREREGISTRATION.md: questions, data, hypotheses and decision rules, fixed
-  before any run.
-* docs/THREAT_MODEL.md: background, incidents, threat model and defence families,
-  with sources.
-* docs/DATA.md: every dataset and model, pinned revisions and licences.
+* [docs/PREREGISTRATION.md](docs/PREREGISTRATION.md): questions, data, hypotheses and decision rules, fixed before
+  any run.
+* [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): background, incidents, threat model and defence families, with sources.
+* [docs/DATA.md](docs/DATA.md): every dataset and model, pinned revisions and licences.
 
 ## Running it
 
