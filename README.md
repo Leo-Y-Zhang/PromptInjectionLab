@@ -21,6 +21,9 @@ offline study tests four of them, all ungated and openly licensed, on the same a
 Seven hypotheses were registered before anything was scored, and one was supported. All the tables are in
 [docs/RESULTS.md](docs/RESULTS.md).
 
+[What open prompt-injection detectors miss](https://leo-y-zhang.github.io/PersonalWebsite/injection.html) tells the study in plain
+words, with the predictions that failed.
+
 ## What was tested
 
 The same 493 attacks
