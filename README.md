@@ -49,6 +49,10 @@ python report/results_md.py --results results --out docs/RESULTS.md
 git diff --exit-code   # prints nothing when the published results came back
 ```
 
+The scores themselves come back too. On 22 December 2026 all four detectors were run again on
+GitHub's machines ([run 50961968526](https://github.com/Leo-Y-Zhang/PromptInjectionLab/actions/runs/50961968526)):
+the same 10,004 texts, no score more than 0.00006 away, and no verdict changed.
+
 The whole study, from the raw data to the scores, runs on a CPU inside Docker;
 nothing needs an account or an API key.
 
