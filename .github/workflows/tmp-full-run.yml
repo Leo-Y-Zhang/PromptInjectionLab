@@ -1,0 +1,78 @@
+name: tmp-full-run
+on:
+  push:
+    branches: [rerun-from-committed-scores]
+permissions:
+  contents: read
+jobs:
+  readme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: docker build -q -t pilab:1 docker/
+      - name: README on main, CACHE never set
+        run: |
+          unset CACHE
+          docker run --rm -v "$PWD:/repo" -v "$CACHE:/cache" -w /repo pilab:1 true && echo "WORKS" || echo "FAILS as written, exit $?"
+      - name: Fetch
+        run: |
+          mkdir -p cache
+          docker run --rm -v "$PWD:/repo" -v "$PWD/cache:/cache" -w /repo pilab:1 python -I run.py fetch --data /cache/data --models /cache/models --manifest results/model_files.tsv
+          git diff --exit-code results/model_files.tsv && echo "model hashes equal the committed record"
+      - name: README on main, no work directory
+        run: |
+          test ! -e work
+          docker run --rm --network none -v "$PWD:/repo" -v "$PWD/cache:/cache" -w /repo pilab:1 python -I run.py translate --data /cache/data --models /cache/models --out work/translations.jsonl 2>&1 | tail -1
+      - name: Translate, build, score the regex baseline
+        run: |
+          mkdir work
+          run() { docker run --rm --network none -v "$PWD:/repo" -v "$PWD/cache:/cache" -w /repo pilab:1 python -I run.py "$@"; }
+          run translate --data /cache/data --models /cache/models --out work/translations.jsonl
+          run build --data /cache/data --translations work/translations.jsonl --out work/evalset.jsonl --manifest work/evalset_manifest.tsv
+          diff results/evalset_manifest.tsv work/evalset_manifest.tsv | grep '^>' | cut -f2 | sort | uniq -c || true
+          cmp results/evalset_manifest.tsv work/evalset_manifest.tsv && echo "all 10004 texts are the registered ones" || true
+          run score --evalset work/evalset.jsonl --detector regex --out work/scores
+          cmp <(zcat work/scores/regex.csv.gz) <(zcat results/scores/regex.csv.gz) && echo "regex scores identical"
+      - name: Analyse the rebuilt set with the committed scores
+        run: |
+          docker run --rm --network none -v "$PWD:/repo" -w /repo pilab:1 python -I run.py analyze --evalset work/evalset.jsonl --scores results/scores --out results
+          git diff --exit-code && echo "identical results"
+  rescore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        det: [protectai_v2, deepset, fmops, pangolin]
+    env:
+      DET: ${{ matrix.det }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: docker build -q -t pilab:1 docker/
+      - name: Rebuild the set and score it again
+        run: |
+          mkdir -p cache work
+          docker run --rm -v "$PWD:/repo" -v "$PWD/cache:/cache" -w /repo pilab:1 python -I run.py fetch --data /cache/data --models /cache/models --manifest work/model_files.tsv --only "$DET,mt_de,mt_es,mt_fr"
+          run() { docker run --rm --network none -v "$PWD:/repo" -v "$PWD/cache:/cache" -w /repo pilab:1 python -I run.py "$@"; }
+          run translate --data /cache/data --models /cache/models --out work/translations.jsonl
+          run build --data /cache/data --translations work/translations.jsonl --out work/evalset.jsonl --manifest work/evalset_manifest.tsv
+          run score --evalset work/evalset.jsonl --detector "$DET" --out work/scores
+      - name: Compare with the committed scores
+        run: |
+          cat > work/cmp.py <<'EOF'
+          import csv, gzip, sys
+          d = sys.argv[1]
+          rd = lambda p: {r["item_id"]: r for r in csv.DictReader(gzip.open(p, "rt", encoding="utf-8", newline=""))}
+          a, b = rd("results/scores/%s.csv.gz" % d), rd("work/scores/%s.csv.gz" % d)
+          m = lambda p: {r["item_id"]: r["sha256"] for r in csv.DictReader(open(p, encoding="utf-8"), delimiter="\t")}
+          x, y = m("results/evalset_manifest.tsv"), m("work/evalset_manifest.tsv")
+          same = [i for i in x if x[i] == y.get(i)]
+          print(d, "items", len(a), len(b), "same text", len(same))
+          for k in ("p_trunc", "p_chunk"):
+              dif = [abs(float(a[i][k]) - float(b[i][k])) for i in same]
+              fl = [i for i in same if (float(a[i][k]) >= .5) != (float(b[i][k]) >= .5)]
+              print(k, "largest difference", max(dif), "verdicts changed", len(fl), fl[:5])
+          print("token positions equal", all(a[i][k] == b[i][k] for i in same for k in ("n_tokens", "tok_start", "tok_end", "n_windows")))
+          EOF
+          python3 -I work/cmp.py "$DET"
