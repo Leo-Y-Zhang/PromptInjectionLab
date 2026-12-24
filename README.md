@@ -46,6 +46,7 @@ assistant, comparing no defence, spotlighting and privilege separation) was regi
   any run.
 * [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): background, incidents, threat model and defence families, with sources.
 * [docs/DATA.md](docs/DATA.md): every dataset and model, pinned revisions and licences.
+* [PRINCIPLES.md](PRINCIPLES.md): one page with the rules of this study and how it could be wrong.
 
 ## Running it
 
