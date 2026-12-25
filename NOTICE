@@ -1,0 +1,11 @@
+PromptInjectionLab - a study of four prompt-injection detectors
+Copyright 2026 Leo Y. Zhang
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+Not covered: the report (the texts in `report/` and the documents made from
+them). It is Copyright 2026 Leo Y. Zhang, all rights reserved: read it, cite it,
+link to it.
+
+Third-party data and models are not distributed here and keep their own licences,
+listed in `docs/DATA.md`.
