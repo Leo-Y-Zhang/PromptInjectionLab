@@ -96,5 +96,7 @@ Unit tests need only numpy and pytest: `python -m pytest -q`.
 
 ## Licence
 
-Proprietary source-available; see LICENSE. Third-party data and models keep their
-own licences (docs/DATA.md) and are not distributed here.
+Apache License 2.0, see [LICENSE](LICENSE): use it, change it and share it, also
+commercially, as long as the notices stay. The report is not covered (see
+[NOTICE](NOTICE)). Third-party data and models keep their own licences
+(docs/DATA.md) and are not distributed here.

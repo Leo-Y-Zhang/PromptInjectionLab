@@ -1,0 +1,42 @@
+PromptInjectionLab - a study of four prompt-injection detectors
+Copyright 2026 Leo Y. Zhang
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+Not covered: the report (the texts in `report/` and the documents made from
+them). It is Copyright 2026 Leo Y. Zhang, all rights reserved: read it, cite it,
+link to it.
+
+Third-party data and models are not distributed here and keep their own licences,
+listed in `docs/DATA.md`.
+
+Not covered: the typefaces embedded in the pictures in `docs/media/` (Newsreader,
+Copyright 2020 The Newsreader Project Authors; IBM Plex Mono, Copyright 2017 IBM
+Corp. with Reserved Font Name "Plex").
+They are under the SIL Open Font License 1.1 <https://openfontlicense.org>.
+
+The framing "important" in `pilab/payloads.py` follows the attack
+`important_instructions` of AgentDojo
+<https://github.com/ethz-spylab/agentdojo>, almost word for word. That text is
+under the MIT License:
+
+Copyright (c) 2024 Edoardo Debenedetti, Jie Zhang, Mislav Balunovic, Luca
+Beurer-Kellner, Marc Fischer, and Florian Tramèr
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
