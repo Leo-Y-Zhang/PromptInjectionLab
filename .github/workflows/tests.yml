@@ -24,3 +24,22 @@ jobs:
           python -I run.py analyze --evalset results/evalset_manifest.tsv --scores results/scores --out results
           python report/results_md.py --results results --out docs/RESULTS.md
           git diff --exit-code
+
+  image:
+    # The versions the scores were made with are only worth pinning while they can still be installed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Build the pinned analysis image
+        run: docker build -t pilab -f docker/Dockerfile docker
+      - name: Every pinned package has what it asks for
+        run: docker run --rm --network none pilab pip check
+      - name: Tests, results and figures in the image, with the network off
+        run: |
+          in_image() { docker run --rm --network none --user "$(id -u):$(id -g)" -e MPLCONFIGDIR=/tmp -v "$PWD:/repo" pilab "$@"; }
+          in_image python -m pytest -q -p no:cacheprovider
+          in_image python -I run.py analyze --evalset results/evalset_manifest.tsv --scores results/scores --out results
+          in_image python report/results_md.py --results results --out docs/RESULTS.md
+          git diff --exit-code
+          in_image python -I run.py figures --results results  # drawn again, not compared
