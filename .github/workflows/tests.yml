@@ -42,5 +42,4 @@ jobs:
           in_image python -I run.py analyze --evalset results/evalset_manifest.tsv --scores results/scores --out results
           in_image python report/results_md.py --results results --out docs/RESULTS.md
           git diff --exit-code
-          in_image python -I run.py figures --results results
-          git diff --stat
+          in_image python -I run.py figures --results results  # drawn again, not compared

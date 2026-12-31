@@ -2,7 +2,7 @@
 # Exact package versions are in requirements.txt (pip freeze of the first build).
 # The registered run (13-14 Dec 2026) used filelock 4.2.4 and setuptools 78.1.0; both were
 # bumped afterwards for security alerts and play no part in scoring.
-# Two alerts are left open on purpose. transformers stays at 4.57.6, the version that made the
+# Two alerts are not repaired on purpose. transformers stays at 4.57.6, the version that made the
 # published scores: the repaired 5.25.0 also needs a newer tokenizers and huggingface_hub, which
 # could move a score, and the fault is in "transformers serve", which nothing here starts. Pillow
 # 13.0.0 is the newest release and has no repaired successor yet; it only writes the figures, so
