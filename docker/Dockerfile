@@ -2,9 +2,9 @@
 # Exact package versions are in requirements.txt (pip freeze of the first build).
 # The registered run (13-14 Dec 2026) used filelock 4.2.4 and setuptools 78.1.0; both were
 # bumped afterwards for security alerts and play no part in scoring.
-# Seven alerts are left open on purpose. Six are about transformers 4.57.6, the version that made
-# the published scores: no 4.x release repairs them, and 5.x also needs a newer tokenizers and
-# huggingface_hub, which could move a score. Three need a part that this study never calls (the
+# Seven alerts are dismissed on GitHub and not repaired, on purpose. Six are about transformers
+# 4.57.6, the version that made the published scores: no 4.x release repairs them, and every 5.x
+# also needs huggingface_hub 1.3 or newer (here 0.36.2), which could move a score. Three need a part that this study never calls (the
 # Trainer, save_pretrained and "transformers serve"), three need a model made to do harm (its
 # config.json, its LightGlue settings or its own generation code). The study loads its models from
 # a local folder, each fetched at a pinned revision and listed with its SHA-256 in
